@@ -53,31 +53,31 @@ typedef struct {
 
 static impl_t impls[] = {
 	{
-		"pqcrystals_kyber768_ref",
-		pqcrystals_kyber768_ref_keypair,
-		pqcrystals_kyber768_ref_enc,
-		pqcrystals_kyber768_ref_dec,
+	    "pqcrystals_kyber768_ref",
+	    pqcrystals_kyber768_ref_keypair,
+	    pqcrystals_kyber768_ref_enc,
+	    pqcrystals_kyber768_ref_dec,
 	},
 	{
-		"matacc_kyber768_ref",
-		matacc_kyber768_ref_keypair,
-		matacc_kyber768_ref_enc,
-		matacc_kyber768_ref_dec,
+	    "matacc_kyber768_ref",
+	    matacc_kyber768_ref_keypair,
+	    matacc_kyber768_ref_enc,
+	    matacc_kyber768_ref_dec,
 	},
 #if defined(OQS_ENABLE_LIBJADE_KEM_kyber_768)
 	{
-		"libjade_kyber768_ref",
-		libjade_kyber768_ref_keypair,
-		libjade_kyber768_ref_enc,
-		libjade_kyber768_ref_dec,
+	    "libjade_kyber768_ref",
+	    libjade_kyber768_ref_keypair,
+	    libjade_kyber768_ref_enc,
+	    libjade_kyber768_ref_dec,
 	},
 #endif
 #if defined(OQS_ENABLE_LIBJADE_KEM_kyber_768_avx2)
 	{
-		"libjade_kyber768_avx2",
-		libjade_kyber768_avx2_keypair,
-		libjade_kyber768_avx2_enc,
-		libjade_kyber768_avx2_dec,
+	    "libjade_kyber768_avx2",
+	    libjade_kyber768_avx2_keypair,
+	    libjade_kyber768_avx2_enc,
+	    libjade_kyber768_avx2_dec,
 	},
 #endif
 };
@@ -102,9 +102,9 @@ static void bench_impl(const impl_t *impl, uint64_t duration) {
 	printf("%-36s | %10s | %14s | %15s | %10s | %25s | %10s\n",
 	       impl->name, "", "", "", "", "", "");
 
-	TIME_OPERATION_SECONDS(impl->keypair(pk, sk),          "keygen", duration)
-	TIME_OPERATION_SECONDS(impl->enc(ct, ss_enc, pk),      "encaps", duration)
-	TIME_OPERATION_SECONDS(impl->dec(ss_dec, ct, sk),      "decaps", duration)
+	TIME_OPERATION_SECONDS(impl->keypair(pk, sk), "keygen", duration)
+	TIME_OPERATION_SECONDS(impl->enc(ct, ss_enc, pk), "encaps", duration)
+	TIME_OPERATION_SECONDS(impl->dec(ss_dec, ct, sk), "decaps", duration)
 
 	// Correctness check
 	if (memcmp(ss_enc, ss_dec, KYBER768_SS_BYTES) != 0) {
