@@ -6,6 +6,7 @@ The following options can be passed to CMake before the build file generation pr
 - [BUILD_SHARED_LIBS](#BUILD_SHARED_LIBS)
 - [CMAKE_BUILD_TYPE](#CMAKE_BUILD_TYPE)
 - [CMAKE_INSTALL_PREFIX](#CMAKE_INSTALL_PREFIX)
+- [CMAKE_POSITION_INDEPENDENT_CODE](#CMAKE_POSITION_INDEPENDENT_CODE)
 - [OQS_ALGS_ENABLED](#OQS_ALGS_ENABLED)
 - [OQS_BUILD_ONLY_LIB](#OQS_BUILD_ONLY_LIB)
 - [OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG](#OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG)
@@ -19,12 +20,11 @@ The following options can be passed to CMake before the build file generation pr
 - [OQS_SPEED_USE_ARM_PMU](#OQS_SPEED_USE_ARM_PMU)
 - [USE_COVERAGE](#USE_COVERAGE)
 - [USE_SANITIZER](#USE_SANITIZER)
-- [OQS_ENABLE_TEST_CONSTANT_TIME](#OQS_ENABLE_TEST_CONSTANT_TIME)
+- [OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND](#OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND)
+- [OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN](#OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN)
 - [OQS_STRICT_WARNINGS](#OQS_STRICT_WARNINGS)
 - [OQS_EMBEDDED_BUILD](#OQS_EMBEDDED_BUILD)
 - [OQS_MEMOPT_BUILD](#OQS_MEMOPT_BUILD)
-- [OQS_LIBJADE_BUILD](#OQS_LIBJADE_BUILD)
-- [OQS_ENABLE_LIBJADE_KEM_ALG/OQS_ENABLE_LIBJADE_SIG_ALG](#OQS_ENABLE_LIBJADE_KEM_ALG/OQS_ENABLE_LIBJADE_SIG_ALG)
 - [OQS_BUILD_FUZZ_TESTS](#OQS_BUILD_FUZZ_TESTS)
 
 ## BUILD_SHARED_LIBS
@@ -39,23 +39,48 @@ This means liboqs is built as a static library by default.
 
 Can be set to the following values:
 
-- `Debug`: This turns off all compiler optimizations and produces debugging information. **This value only has effect when the compiler is GCC or Clang**
+- `Debug`: This compiles code with `-g` (GCC/Clang default `-O0`) and produces debugging information.
   - The [USE_COVERAGE](#USE_COVERAGE) option can also be specified to enable code coverage testing.
   - When the compiler is Clang, the [USE_SANITIZER](#USE_SANITIZER) option can also be specified to enable a Clang sanitizer.
+- `MinSizeRel`: This compiles code with `-Os -DNDEBUG` flags for reducing code size
+- `RelWithDebInfo`: This compiles code with `-O2 -g -DNDEBUG` flags
+- `Release`: This compiles code with `-O3 -DNDEBUG` flags. In the rare case where a user needs to override compilation flags under `CMAKE_BUILD_TYPE=Release`, use `CMAKE_C_FLAGS_RELEASE` (or `CMAKE_C_FLAGS` to append flags to every configuration).
 
-- `Release`: This compiles code at the `O3` optimization level, and sets other compiler flags that reduce the size of the binary.
+**Default**: `Release` for single-configuration generators (Ninja, Makefile). Multi-configuration generators (Visual Studio, Xcode, Ninja Multi-Config) ignore `CMAKE_BUILD_TYPE` and instead select the configuration at build time via `--config`.
 
-**Default**: `Release`.
+**Examples**:
+```bash
+# Defaults to CMAKE_BUILD_TYPE=Release
+cmake -GNinja ..
+# User-specified build types
+cmake -GNinja -DCMAKE_BUILD_TYPE="Debug" ..
+cmake -GNinja -DCMAKE_BUILD_TYPE="MinSizeRel" ..
+cmake -GNinja -DCMAKE_BUILD_TYPE="RelWithDebInfo" ..
+# Override with user-specified C flags
+cmake -GNinja -DCMAKE_C_FLAGS_RELEASE="-O1 -DNDEBUG" ..
+```
+
+The exact compilation commands can be found in `compile_commands.json` under the build directory.
 
 ## CMAKE_INSTALL_PREFIX
 
 See the [CMake documentation](https://cmake.org/cmake/help/latest/variable/CMAKE_INSTALL_PREFIX.html).
 
+## CMAKE_POSITION_INDEPENDENT_CODE
+
+Can be set to `ON` or `OFF`. When `ON`, liboqs is compiled as position independent code (`-fPIC` on GCC and Clang).
+
+**Default**: `ON`.
+
+liboqs is assembled from CMake `OBJECT` libraries, which do not inherit the implicit position independent code setting of a shared library target, so this is enabled by default rather than left to CMake.
+Consumers that only ever link liboqs statically, such as embedded targets that provide no global offset table or procedure linkage table, can set it to `OFF` on the command line or in a toolchain file.
+Setting it to `OFF` together with [BUILD_SHARED_LIBS](#BUILD_SHARED_LIBS) `ON` is not supported; in that case liboqs emits a warning and keeps position independent code enabled.
+
 ## OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG
 
 Note: `ALG` in `OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG` should be replaced with the specific algorithm name as demonstrated below.
 
-This can be set to `ON` or `OFF`, and is `ON` by default. When `OFF`, `ALG` and its code are excluded from the build process. When `ON`, made available are additional options whereby individual variants of `ALG` can be excluded from the build process. 
+This can be set to `ON` or `OFF`, and is `ON` by default, except for `OQS_ENABLE_KEM_CLASSIC_MCELIECE`, `OQS_ENABLE_SIG_STFL_XMSS`, and `OQS_ENABLE_SIG_STFL_LMS`, which are `OFF` by default. When `OFF`, `ALG` and its code are excluded from the build process. When `ON`, made available are additional options whereby individual variants of `ALG` can be excluded from the build process. 
 
 For example: if `OQS_ENABLE_KEM_BIKE` is set to `ON`, the options `OQS_ENABLE_KEM_bike_l1`, `OQS_ENABLE_KEM_bike_l3`, and `OQS_ENABLE_KEM_bike_l5` are made available (and are set to be `ON` by default).
 
@@ -67,15 +92,26 @@ For a full list of such options and their default values, consult [.CMake/alg_su
 
 ## OQS_ALGS_ENABLED
 
-A selected algorithm set is enabled. Possible values are "STD" selecting all algorithms standardized by NIST; "NIST_R4" selecting all algorithms evaluated in round 4 of the NIST PQC competition; "NIST_SIG_ONRAMP" selecting algorithms evaluated in the NIST PQC "onramp" standardization for additional signature schemes; "All" (or any other value) selecting all algorithms integrated into liboqs. Parameter setting "STD" minimizes library size but may require re-running code generator scripts in projects integrating `liboqs`; e.g., [oqs-provider](https://github.com/open-quantum-safe/oqs-provider) and [oqs-boringssl](https://github.com/open-quantum-safe/boringssl).
+Restricts the build to a predefined set of algorithms. Possible values are:
 
-**Attention**: If you use any predefined value (`STD` or `NIST_R4` or `NIST_SIG_ONRAMP` as of now) for this variable, the values added via [OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG](#OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG/OQS_ENABLE_SIG_STFL_ALG) variables will be ignored.
+- `STD`: algorithms standardized by NIST (ML-KEM, ML-DSA, Falcon and pure SLH-DSA).
+- `NIST_R4`: KEMs from round 4 of the NIST PQC competition (BIKE, Classic McEliece and HQC).
+- `NIST_SIG_ONRAMP`: schemes from the NIST PQC "onramp" for additional signatures that liboqs implements (CROSS, FAEST, MAYO, MQOM, QR-UOV, SDitH, SNOVA, SQIsign and UOV).
+- `All` (or any other value): leaves each algorithm at its `OQS_ENABLE_*` setting.
+
+`NIST_R4` and `NIST_SIG_ONRAMP` include every parameter set and platform-specific implementation of the schemes they name. `STD` includes only the standardized parameter sets. The sets are defined in [.CMake/alg_support.cmake](https://github.com/open-quantum-safe/liboqs/blob/main/.CMake/alg_support.cmake).
+
+Parameter setting `STD` minimizes library size but may require re-running code generator scripts in projects integrating `liboqs`; e.g., [oqs-provider](https://github.com/open-quantum-safe/oqs-provider) and [oqs-boringssl](https://github.com/open-quantum-safe/boringssl).
+
+**Attention** The `OQS_ENABLE_<KEM|SIG|SIG_STFL>_ALG` options take precedence over `OQS_ALGS_ENABLED`.
+In particular, Classic McEliece will remain disabled at compile time with `OQS_ALGS_ENABLED="NIST_R4"` alone. 
+Use `OQS_ENABLE_KEM_CLASSIC_MCELIECE=ON` or `OQS_MINIMAL_BUILD` to enable Classic McEliece.
 
 **Default**: `All`.
 
 ## OQS_BUILD_ONLY_LIB
 
-Can be `ON` or `OFF`. When `ON`, only liboqs is built, and all the targets: `run_tests`, `gen_docs`, and `prettyprint` are excluded from the build system.
+Can be `ON` or `OFF`. When `ON`, only liboqs is built, and all the targets: `run_tests`, `gen_docs`, and `format_code` are excluded from the build system.
 
 **Default**: `OFF`.
 
@@ -120,7 +156,7 @@ By default,
 
 These default choices have been made to optimize the default performance of all algorithms. Changing them implies performance penalties.
 
-When `OQS_USE_OPENSSL` is `ON`, CMake also scans the filesystem to find the minimum version of OpenSSL required by liboqs (which happens to be 1.1.1). The [OPENSSL_ROOT_DIR](https://cmake.org/cmake/help/latest/module/FindOpenSSL.html) option can be set to aid CMake in its search.
+When `OQS_USE_OPENSSL` is `ON`, OpenSSL 3.0 or newer is required. CMake scans the filesystem to find OpenSSL; the [OPENSSL_ROOT_DIR](https://cmake.org/cmake/help/latest/module/FindOpenSSL.html) option can be set to aid CMake in its search.
 
 **Default**: `ON`.
 
@@ -223,13 +259,15 @@ This has an effect when the compiler is Clang and when [CMAKE_BUILD_TYPE](#CMAKE
 
 **Default**: Unset.
 
-## OQS_ENABLE_TEST_CONSTANT_TIME
+## OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND
 
-This is used in conjunction with `tests/test_constant_time.py` to use Valgrind to look for instances of secret-dependent control flow.  liboqs must also be compiled with [CMAKE_BUILD_TYPE](#CMAKE_BUILD_TYPE) set to `Debug`.  
+This option enables Valgrind-based detection of non-constant time behaviour (timing side-channels) using `valgrind-varlat`. It is used in conjunction with the testing framework in `tests/ct_tooling/` (e.g., `tests/ct_tooling/ct_test.sh`). liboqs must also be compiled with [CMAKE_BUILD_TYPE](#CMAKE_BUILD_TYPE) set to `Debug`.
 
-See the documentation in [`tests/test_constant_time.py`](https://github.com/open-quantum-safe/liboqs/blob/main/tests/test_constant_time.py) for more usage information.
+**Default**: `OFF`.
 
-When this option is set to `ON`, the additional option `OQS_ENABLE_TEST_CONSTANT_TIME_OPTIMIZED` is made available to control whether liboqs is built using `-O3` optimization, as in a release build, or using the default "Debug" profile. By default, `OQS_ENABLE_TEST_CONSTANT_TIME_OPTIMIZED` is `OFF`.
+## OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN
+
+Similar to Valgrind's tooling, this option enables constant-time testing using Clang's MemorySanitizer (`memsan`) in `tests/ct_tooling/`. liboqs must also be compiled with [CMAKE_BUILD_TYPE](#CMAKE_BUILD_TYPE) set to `Debug` and using the Clang compiler with MemorySanitizer flags.
 
 **Default**: `OFF`.
 
@@ -256,21 +294,6 @@ Can be `ON` or `OFF`. When `ON`, selects memory-optimized implementations of alg
 Upstream projects can provide memory-optimized implementations by adding a separate implementation entry in their META.yml file with `memory_optimized: true`.
 
 **Default**: `OFF`.
-
-## OQS_LIBJADE_BUILD
-Can be `ON` or `OFF`. When `ON` liboqs is built to use high assurance implementations of cryptographic algorithms from [Libjade](https://github.com/formosa-crypto/libjade). The cryptographic primitives in Libjade are written using [Jasmin](https://github.com/jasmin-lang/jasmin) and built using the Jasmin compiler. The Jasmin compiler is proven (in Coq) to preserve semantic correctness of a program, maintain secret-independence of control flow, and maintain secret independence of locations of memory access through compilation. Additionally, the Jasmin compiler guarantees thread safety because Jasmin doesn't support global variables. 
-
-At the moment, Libjade only provides Kyber512 and Kyber768 KEMs. 
-
-At the moment, libjade only supports Linux and Darwin based operating systems on x86_64 platforms.
-
-**Default** `OFF`.
-
-## OQS_ENABLE_LIBJADE_KEM_ALG/OQS_ENABLE_LIBJADE_SIG_ALG
-
-Note: `ALG` in `OQS_ENABLE_LIBJADE_KEM_ALG/OQS_ENABLE_LIBJADE_SIG_ALG` should be replaced with the specific algorithm name as demonstrated in OQS_ENABLE_KEM_ALG/OQS_ENABLE_SIG_ALG.
-
-**Default**: `OFF` if OQS_LIBJADE_BUILD is `OFF` else unset.
 
 ## OQS_BUILD_FUZZ_TESTS
 Can be `ON` or `OFF`. When `ON` liboqs the fuzz test-suite will be enabled. This option is only available if the c compiler is set to clang i.e. `-DCMAKE_C_COMPILER=clang`.

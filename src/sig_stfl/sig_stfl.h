@@ -39,8 +39,7 @@
  */
 
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 /** Algorithm identifier for XMSS-SHA2_10_256  */
@@ -254,6 +253,22 @@ OQS_API int OQS_SIG_STFL_alg_count(void);
  * @return 1 if enabled, 0 if disabled or not found
  */
 OQS_API int OQS_SIG_STFL_alg_is_enabled(const char *method_name);
+
+/**
+ * Returns 1 if liboqs was built with
+ * OQS_HAZARDOUS_EXPERIMENTAL_ENABLE_SIG_STFL_KEY_SIG_GEN, meaning
+ * OQS_SIG_STFL_new returns the full stateful-signature struct and
+ * OQS_SIG_STFL_keypair / OQS_SIG_STFL_sign are functional.
+ * Returns 0 otherwise, in which case only verification is supported.
+ *
+ * This is the supported way for FFI consumers to detect the build mode at
+ * runtime. When this returns 0, the typedef `OQS_SIG_STFL` resolves to
+ * `OQS_SIG`, which has a different in-memory layout — callers must not
+ * dereference fields specific to the stateful struct.
+ *
+ * @return 1 if stateful key generation and signing are supported, 0 otherwise.
+ */
+OQS_API int OQS_SIG_STFL_keygen_and_sign_supported(void);
 
 #ifndef OQS_ALLOW_STFL_KEY_AND_SIG_GEN
 
@@ -539,6 +554,13 @@ OQS_API OQS_STATUS OQS_SIG_STFL_sign(const OQS_SIG_STFL *sig, uint8_t *signature
 /**
  * Signature verification algorithm.
  *
+ * Caller is responsible for ensuring that `public_key` is exactly
+ * `length_public_key` bytes long, based on the `length_*` members in this object
+ * or the per-scheme compile-time macros `OQS_SIG_STFL_*_length_*`. This function
+ * cannot check the length of `public_key`: a shorter buffer causes an
+ * out-of-bounds read, and a public key of the wrong length (for example, one for
+ * a different parameter set) may not be detected.
+ *
  * @param[in] sig The OQS_SIG_STFL object representing the signature scheme.
  * @param[in] message The message is represented as a byte string.
  * @param[in] message_len The length of the message.
@@ -648,11 +670,11 @@ OQS_API void OQS_SIG_STFL_SECRET_KEY_SET_mutex(OQS_SIG_STFL_SECRET_KEY *sk, void
 /**
  * Lock the secret key to ensure exclusive access in a concurrent environment.
  *
- * If the `mutex` is not set, this lock operation will fail.
+ * If only part of the `lock`, `unlock`, and `mutex` tuple is set, this lock operation will fail.
  * This lock operation is essential in multi-threaded or multi-process contexts
  * to prevent simultaneous Signing operations that could compromise the stateful signature security.
  *
- * @warning If the `lock` function is set and `mutex` is not set, this lock operation will fail.
+ * @warning If only part of the `lock`, `unlock`, and `mutex` tuple is set, this lock operation will fail.
  *
  * @param[in] sk Pointer to the secret key to be locked.
  * @return OQS_SUCCESS if the lock is successfully applied; OQS_ERROR otherwise.
@@ -661,9 +683,9 @@ OQS_API void OQS_SIG_STFL_SECRET_KEY_SET_mutex(OQS_SIG_STFL_SECRET_KEY *sk, void
  *       In a concurrent environment, the user is responsible for locking and unlocking the private key,
  *       to make sure that only one thread can access the private key during a Signing operation.
  *
- * @note If the `lock` function and `mutex` are both set, proceed to lock the private key.
+ * @note If the `lock`, `unlock`, and `mutex` tuple is set, proceed to lock the private key.
  */
-OQS_STATUS OQS_SIG_STFL_SECRET_KEY_lock(OQS_SIG_STFL_SECRET_KEY *sk);
+OQS_STATUS OQS_SIG_STFL_SECRET_KEY_lock(const OQS_SIG_STFL_SECRET_KEY *sk);
 
 /**
  * Unlock the secret key, making it accessible to other processes.
@@ -672,7 +694,7 @@ OQS_STATUS OQS_SIG_STFL_SECRET_KEY_lock(OQS_SIG_STFL_SECRET_KEY *sk);
  * the secret key, as it allows a process to signal that it has finished using the key, so
  * others can safely use it.
  *
- * @warning If the `unlock` function is set and `mutex` is not set, this unlock operation will fail.
+ * @warning If only part of the `lock`, `unlock`, and `mutex` tuple is set, this unlock operation will fail.
  *
  * @param[in] sk Pointer to the secret key whose lock should be released.
  * @return OQS_SUCCESS if the lock was successfully released; otherwise, OQS_ERROR.
@@ -681,9 +703,9 @@ OQS_STATUS OQS_SIG_STFL_SECRET_KEY_lock(OQS_SIG_STFL_SECRET_KEY *sk);
  *       In a concurrent environment, the user is responsible for locking and unlocking the private key,
  *       to make sure that only one thread can access the private key during a Signing operation.
  *
- * @note If the `unlock` function and `mutex` are both set, proceed to unlock the private key.
+ * @note If the `lock`, `unlock`, and `mutex` tuple is set, proceed to unlock the private key.
  */
-OQS_STATUS OQS_SIG_STFL_SECRET_KEY_unlock(OQS_SIG_STFL_SECRET_KEY *sk);
+OQS_STATUS OQS_SIG_STFL_SECRET_KEY_unlock(const OQS_SIG_STFL_SECRET_KEY *sk);
 
 /**
  * Set the callback and context for securely storing a stateful secret key.

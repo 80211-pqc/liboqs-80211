@@ -7,13 +7,18 @@
 - **Authors' website**: https://www.cross-crypto.com/
 - **Specification version**: 2.2 + PQClean and OQS patches.
 - **Primary Source**<a name="primary-source"></a>:
-  - **Source**: https://github.com/CROSS-signature/CROSS-lib-oqs/commit/a21ebc314e06b0972a9bbcf2813a185ecb2917f1
+  - **Source**: https://github.com/CROSS-signature/CROSS-lib-oqs/commit/ce9933c7023a7aace4ac05b779995334a9996e6a
   - **Implementation license (SPDX-Identifier)**: CC0-1.0
 - **Optimized Implementation sources**:
   - **avx2**:<a name="avx2"></a>
-      - **Source**: https://github.com/CROSS-signature/CROSS-lib-oqs/commit/a21ebc314e06b0972a9bbcf2813a185ecb2917f1
+      - **Source**: https://github.com/CROSS-signature/CROSS-lib-oqs/commit/ce9933c7023a7aace4ac05b779995334a9996e6a
       - **Implementation license (SPDX-Identifier)**: CC0-1.0
 
+
+## Support
+
+- **Upstream maintenance**: Actively maintained ([statement](https://github.com/CROSS-signature/CROSS-lib-oqs/blob/main/docs/oqs-statement.txt))
+- **OQS support tier**: Tier 3
 
 ## Parameter set summary
 

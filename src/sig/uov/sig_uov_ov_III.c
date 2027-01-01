@@ -7,12 +7,12 @@
 #if defined(OQS_ENABLE_SIG_uov_ov_III)
 OQS_SIG *OQS_SIG_uov_ov_III_new(void) {
 
-	OQS_SIG *sig = OQS_MEM_malloc(sizeof(OQS_SIG));
+	OQS_SIG *sig = OQS_MEM_calloc(1, sizeof(OQS_SIG));
 	if (sig == NULL) {
 		return NULL;
 	}
 	sig->method_name = OQS_SIG_alg_uov_ov_III;
-	sig->alg_version = "Round 2";
+	sig->alg_version = "Round 3";
 
 	sig->claimed_nist_level = 3;
 	sig->euf_cma = true;
@@ -53,24 +53,24 @@ OQS_API OQS_STATUS OQS_SIG_uov_ov_III_keypair(uint8_t *public_key, uint8_t *secr
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_ARM_NEON)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_neon_keypair(public_key, secret_key);
+		return (OQS_STATUS)pqov_uov_III_neon_keypair(public_key, secret_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_keypair(public_key, secret_key);
+		return (OQS_STATUS)pqov_uov_III_ref_keypair(public_key, secret_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #elif defined(OQS_ENABLE_SIG_uov_ov_III_avx2)
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_AVX2)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_avx2_keypair(public_key, secret_key);
+		return (OQS_STATUS)pqov_uov_III_avx2_keypair(public_key, secret_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_keypair(public_key, secret_key);
+		return (OQS_STATUS)pqov_uov_III_ref_keypair(public_key, secret_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #else
-	return (OQS_STATUS) pqov_uov_III_ref_keypair(public_key, secret_key);
+	return (OQS_STATUS)pqov_uov_III_ref_keypair(public_key, secret_key);
 #endif
 }
 
@@ -79,24 +79,24 @@ OQS_API OQS_STATUS OQS_SIG_uov_ov_III_sign(uint8_t *signature, size_t *signature
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_ARM_NEON)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_neon_signature(signature, signature_len, message, message_len, secret_key);
+		return (OQS_STATUS)pqov_uov_III_neon_signature(signature, signature_len, message, message_len, secret_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
+		return (OQS_STATUS)pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #elif defined(OQS_ENABLE_SIG_uov_ov_III_avx2)
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_AVX2)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_avx2_signature(signature, signature_len, message, message_len, secret_key);
+		return (OQS_STATUS)pqov_uov_III_avx2_signature(signature, signature_len, message, message_len, secret_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
+		return (OQS_STATUS)pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #else
-	return (OQS_STATUS) pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
+	return (OQS_STATUS)pqov_uov_III_ref_signature(signature, signature_len, message, message_len, secret_key);
 #endif
 }
 
@@ -105,24 +105,24 @@ OQS_API OQS_STATUS OQS_SIG_uov_ov_III_verify(const uint8_t *message, size_t mess
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_ARM_NEON)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_neon_verify(signature, signature_len, message, message_len, public_key);
+		return (OQS_STATUS)pqov_uov_III_neon_verify(signature, signature_len, message, message_len, public_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
+		return (OQS_STATUS)pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #elif defined(OQS_ENABLE_SIG_uov_ov_III_avx2)
 #if defined(OQS_DIST_BUILD)
 	if (OQS_CPU_has_extension(OQS_CPU_EXT_AVX2)) {
 #endif /* OQS_DIST_BUILD */
-		return (OQS_STATUS) pqov_uov_III_avx2_verify(signature, signature_len, message, message_len, public_key);
+		return (OQS_STATUS)pqov_uov_III_avx2_verify(signature, signature_len, message, message_len, public_key);
 #if defined(OQS_DIST_BUILD)
 	} else {
-		return (OQS_STATUS) pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
+		return (OQS_STATUS)pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
 	}
 #endif /* OQS_DIST_BUILD */
 #else
-	return (OQS_STATUS) pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
+	return (OQS_STATUS)pqov_uov_III_ref_verify(signature, signature_len, message, message_len, public_key);
 #endif
 }
 

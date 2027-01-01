@@ -25,24 +25,31 @@ else()
    set(AES_IMPL aes/aes_impl.c aes/aes_c.c)
    if (OQS_DIST_X86_64_BUILD OR OQS_USE_AES_INSTRUCTIONS)
       set(AES_IMPL ${AES_IMPL} aes/aes128_ni.c)
+      set(AES_IMPL ${AES_IMPL} aes/aes192_ni.c)
       set(AES_IMPL ${AES_IMPL} aes/aes256_ni.c)
       if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
         set_source_files_properties(aes/aes128_ni.c PROPERTIES COMPILE_FLAGS "")
+        set_source_files_properties(aes/aes192_ni.c PROPERTIES COMPILE_FLAGS "")
         set_source_files_properties(aes/aes256_ni.c PROPERTIES COMPILE_FLAGS "")
       else()
         set_source_files_properties(aes/aes128_ni.c PROPERTIES COMPILE_FLAGS "-maes -mssse3")
+        set_source_files_properties(aes/aes192_ni.c PROPERTIES COMPILE_FLAGS "-maes -mssse3")
         set_source_files_properties(aes/aes256_ni.c PROPERTIES COMPILE_FLAGS "-maes -mssse3")
       endif()
    elseif (OQS_DIST_ARM64_V8_BUILD)
       set(AES_IMPL ${AES_IMPL} aes/aes128_armv8.c)
+      set(AES_IMPL ${AES_IMPL} aes/aes192_armv8.c)
       set(AES_IMPL ${AES_IMPL} aes/aes256_armv8.c)
       set_source_files_properties(aes/aes128_armv8.c PROPERTIES COMPILE_FLAGS -mcpu=cortex-a53+crypto)
+      set_source_files_properties(aes/aes192_armv8.c PROPERTIES COMPILE_FLAGS -mcpu=cortex-a53+crypto)
       set_source_files_properties(aes/aes256_armv8.c PROPERTIES COMPILE_FLAGS -mcpu=cortex-a53+crypto)
    elseif (OQS_USE_ARM_AES_INSTRUCTIONS)
       set(AES_IMPL ${AES_IMPL} aes/aes128_armv8.c)
+      set(AES_IMPL ${AES_IMPL} aes/aes192_armv8.c)
       set(AES_IMPL ${AES_IMPL} aes/aes256_armv8.c)
        if ((CMAKE_SYSTEM_NAME MATCHES "Darwin") AND (${CMAKE_C_COMPILER_ID} STREQUAL "GNU"))
          set_source_files_properties(aes/aes128_armv8.c PROPERTIES COMPILE_FLAGS -march=armv8-a+crypto)
+         set_source_files_properties(aes/aes192_armv8.c PROPERTIES COMPILE_FLAGS -march=armv8-a+crypto)
          set_source_files_properties(aes/aes256_armv8.c PROPERTIES COMPILE_FLAGS -march=armv8-a+crypto)
        endif()
    endif()
@@ -59,7 +66,7 @@ else()
     elseif (OQS_USE_ARM_SHA2_INSTRUCTIONS)
        # Assume we are compiling native
        set(SHA2_IMPL ${SHA2_IMPL} sha2/sha2_armv8.c)
-       if ((CMAKE_SYSTEM_NAME MATCHES "Darwin") AND (${CMAKE_C_COMPILER_ID} STREQUAL "GNU"))
+       if ((CMAKE_SYSTEM_NAME MATCHES "Darwin") AND (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang"))
          set_source_files_properties(sha2/sha2_armv8.c PROPERTIES COMPILE_FLAGS -march=armv8-a+crypto)
        endif()
     endif()
@@ -81,12 +88,6 @@ else() # using XKCP
     endif()
 endif()
 
-if ((OQS_LIBJADE_BUILD STREQUAL "ON"))
-    set(LIBJADE_RANDOMBYTES libjade_shims/libjade_randombytes.c)
-else()
-    set(LIBJADE_RANDOMBYTES "")
-endif()
-
 add_library(common OBJECT ${AES_IMPL} aes/aes.c
                           ${SHA2_IMPL} sha2/sha2.c
                           ${SHA3_IMPL} sha3/sha3.c sha3/sha3x4.c
@@ -94,7 +95,6 @@ add_library(common OBJECT ${AES_IMPL} aes/aes.c
                           common.c
                           pqclean_shims/fips202.c
                           pqclean_shims/fips202x4.c
-                          ${LIBJADE_RANDOMBYTES}
                           rand/rand.c)
 
 # Implementations of the internal API to be exposed to test programs
