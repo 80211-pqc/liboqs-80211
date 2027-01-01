@@ -8,7 +8,7 @@ if [ "$#" -ne 3 ]; then
 fi
 
 # Doxygen can't handle Github Markdown so we temporarily reformat it
-for file in README.md CONFIGURE.md SECURITY.md
+for file in README.md CONFIGURE.md
 do
 	cp $file $file-orig
 	python3 scripts/doxyfy.py $file-orig $file
@@ -20,7 +20,7 @@ env DOXYGEN_DESTIONATION_DIR="$3/docs" "$1" "$2"
 EXITCODE=$?
 
 # undo the Github Markdown reformatting
-for file in README.md CONFIGURE.md SECURITY.md
+for file in README.md CONFIGURE.md
 do
 	mv $file-orig $file
 done
