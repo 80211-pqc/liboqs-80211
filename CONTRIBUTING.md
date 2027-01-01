@@ -238,6 +238,21 @@ PR을 생성하기 전에 아래 항목을 확인해 주세요.
 
 > ℹ️ 현재 별도의 관리자 조직이 구성되기 전까지는 프로젝트 오너가 리뷰를 담당합니다.
 
+## 원본 변경 받아오기
+
+원본 저장소의 이력이 연결되어 있어 `git merge`로 새 변경을 받을 수 있습니다.
+
+```bash
+git remote add upstream https://github.com/open-quantum-safe/liboqs.git
+git fetch upstream --tags
+git switch -c sync/upstream origin/main
+git merge <릴리스 태그>
+```
+
+원본의 정식 릴리스 태그를 병합합니다. 현재 기준은 `0.17.0`입니다.
+
+이 PR은 **Create a merge commit**으로 병합합니다. Squash나 Rebase로 병합하면 원본 이력과의 연결이 끊어집니다.
+
 ## 라이선스 및 DCO
 
 `liboqs-80211`은 원본 liboqs의 라이선스 정책을 따릅니다.
