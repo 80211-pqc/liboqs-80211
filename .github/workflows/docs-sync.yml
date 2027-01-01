@@ -29,8 +29,9 @@ jobs:
         run: python3 scripts/update_docs_from_yaml.py --liboqs-root .
       - name: Fail if generated files drift
         run: |
-          if ! git diff --quiet; then
+          # README.md is this repository's own, not generated from upstream
+          if ! git diff --quiet -- . ':(exclude)README.md'; then
             echo "Generated docs are out of sync with YAML. Run scripts/update_docs_from_yaml.py and commit the result."
-            git --no-pager diff
+            git --no-pager diff -- . ':(exclude)README.md'
             exit 1
           fi

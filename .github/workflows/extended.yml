@@ -565,6 +565,7 @@ jobs:
       - name: Run lcov
         run: lcov -d . -c -o lcov.info --exclude /usr/lib,/usr/include --ignore-errors unused,inconsistent
       - name: Upload to coveralls.io
+        if: github.repository == 'open-quantum-safe/liboqs' # not set up for this repository
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # pin@v2.3.8
         with:
           flag-name: ${{ matrix.id }}
@@ -572,7 +573,7 @@ jobs:
 
   full-code-coverage-finish:
     needs: full-code-coverage
-    if: ${{ always() }}
+    if: ${{ always() && github.repository == 'open-quantum-safe/liboqs' }}
     runs-on: ubuntu-latest
     steps:
       - name: Finish coveralls.io
