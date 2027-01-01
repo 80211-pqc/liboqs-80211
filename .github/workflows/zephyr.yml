@@ -8,7 +8,7 @@ on: [workflow_call, workflow_dispatch]
 jobs:
 
   zephyr_test:
-    runs-on: oqs-x64
+    runs-on: ubuntu-latest # upstream uses its own runner, oqs-x64
     container: ${{ matrix.container }}
     env:
         CMAKE_PREFIX_PATH: /opt/toolchains
@@ -47,6 +47,7 @@ jobs:
             echo "          - picolibc" >> west.yml
             echo "    - name: liboqs" >> west.yml
             echo "      remote: liboqs" >> west.yml
+            echo "      repo-path: ${{ github.event.repository.name }}" >> west.yml
             echo "      revision: $(echo '${{ github.ref }}' | sed -e 's/refs\/heads\///')" >> west.yml
             echo "      path: modules/crypto/liboqs" >> west.yml
             west init -l --mf west.yml .
