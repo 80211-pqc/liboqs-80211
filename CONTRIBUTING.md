@@ -249,8 +249,6 @@ git switch -c sync/upstream origin/main
 git merge <릴리스 태그>
 ```
 
-원본의 정식 릴리스 태그를 병합합니다. 현재 기준은 `0.17.0`입니다.
-
 이 PR은 **Create a merge commit**으로 병합합니다. Squash나 Rebase로 병합하면 원본 이력과의 연결이 끊어집니다.
 
 ## 라이선스 및 DCO

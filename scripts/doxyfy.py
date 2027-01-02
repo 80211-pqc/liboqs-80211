@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 def anchorstring(str):
-    doxyref=str.replace("/", "")
+    doxyref=str.replace("/", "").replace("&", "")
     # can't simply use lower() as github-markdown retains non-leading uppercase characters
     # so lowercase only every char after a space:
     drwords = doxyref.split(" ")
