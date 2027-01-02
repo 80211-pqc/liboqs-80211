@@ -1,0 +1,42 @@
+name: Tests
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x86-64 gcc, runner: ubuntu-24.04, mode: test, cc: gcc }
+          - { name: x86-64 clang, runner: ubuntu-24.04, mode: test, cc: clang }
+          - { name: AArch64 gcc, runner: ubuntu-24.04-arm, mode: test, cc: gcc }
+          - { name: AddressSanitizer, runner: ubuntu-24.04, mode: asan, cc: clang }
+          - { name: UndefinedBehaviorSanitizer, runner: ubuntu-24.04, mode: ubsan, cc: clang }
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake ninja-build clang libclang-rt-18-dev libssl-dev valgrind \
+            python3-pytest python3-pytest-xdist python3-yaml python3-requests python3-jinja2 python3-tabulate
+      - name: Build and test
+        env:
+          CC: ${{ matrix.cc }}
+        run: PATH=/usr/bin:$PATH scripts/test-80211.sh ${{ matrix.mode }}

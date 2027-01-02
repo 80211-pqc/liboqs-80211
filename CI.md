@@ -7,48 +7,31 @@ This document aims to provide a accessible yet comprehensive overview of the lib
 liboqs relies on GitHub Actions for almost all of its CI and makes extensive use of [reusable workflows](https://docs.github.com/en/actions/sharing-automations/reusing-workflows).
 All workflow files are located in the `.github/workflows` subdirectory.
 
-### Caller workflows
+### Workflows of this repository
 
-These workflows are triggered by GitHub events (for example, a pull request or a release).
-They implement the logic dictating which tests should run on which events.
+liboqs-80211 tests only what 80211-PQC uses: ML-KEM-512, ML-KEM-768, and Kyber768 with matacc.
+Both workflows run `scripts/test-80211.sh`, which also works on a local machine.
 
-#### <a name="push.yml"></a> Push workflow (`push.yml`)
+#### <a name="80211.yml"></a> Tests (`80211.yml`)
 
-This workflow is triggered by pushes to non-`main` branches.
-It calls only [basic checks](#basic.yml) unless one of the following strings is included in the commit message:
-- "[full tests]": calls [all platform tests](#platforms.yml).
-- "[extended tests]": calls the [extended tests](#extended.yml).
-- "[trigger downstream]": calls the [downstream release tests](#downstream-release.yml).
+This workflow runs on pull requests and on pushes to `main`.
+It checks the known answer, NIST ACVP and Wycheproof vectors on x86-64 (gcc and clang) and on AArch64, and repeats them with AddressSanitizer and UndefinedBehaviorSanitizer.
 
-To trigger multiple test suites, include multiple trigger strings in the commit message.
-For example, "[full tests] [trigger downstream]" will trigger both the platform tests and the downstream release tests.
+#### <a name="80211-weekly.yml"></a> Weekly tests (`80211-weekly.yml`)
 
-#### <a name="pr.yml"></a> Pull request workflow (`pr.yml`)
+This workflow runs every week and can be started manually.
+It runs the constant-time tests and records the speed and the peak memory use.
 
-This workflow runs on pull requests.
-It calls [basic checks](#basic.yml), [code coverage tests](#code-coverage.yml), [platform tests](#platforms.yml) and [scorecard analysis](#scorecard.yml).
-Platform tests run the `pr` stage of the [platform matrix](#platform-matrix.yml).
-Include "[full tests]" in the pull request title or description to run the `main` stage instead, as pushes to `main` do.
+### Caller workflows of upstream
 
-#### <a name="commit-to-main.yml"></a> Commit-to-main workflow (`commit-to-main.yml`)
-
-This workflow runs on pushes to the `main` branch (typically done automatically when a pull request is merged).
-It calls [platform tests](#platforms.yml), [code coverage tests](#code-coverage.yml), [scorecard analysis](#scorecard.yml), and [basic downstream tests](#downstream-basic.yml).
-
-#### <a name="weekly.yml"></a> Weekly workflow (`weekly.yml`)
-
-This workflow is triggered by a weekly schedule.
-It calls [extended tests](#extended.yml), [scorecard analysis](#scorecard.yml), and [continuous benchmarking](#kem-bench.yml-sig-bench.yml)
-
-#### <a name="release.yml"></a> Release workflow (`release.yml`)
-
-This workflow is triggered when a release (including a pre-release) is published on GitHub.
-It calls [extended tests](#extended) and [downstream release tests](#downstream-release.yml).
+The workflows that start the upstream tests (`pr.yml`, `push.yml`, `commit-to-main.yml`, `weekly.yml`, `release.yml` and `ci-family-usage-report.yml`) are removed, because they test every algorithm on every platform and trigger other projects of Open Quantum Safe.
+Keep them removed when you merge a new upstream release.
+After such a merge, start [`platforms.yml`](#platforms.yml) manually to run all platform tests.
 
 ### Callable workflows
 
 These workflows are not triggered directly by any GitHub event.
-They are instead called by one of the [caller workflows](#caller-workflows).
+Upstream calls them from its caller workflows.
 Users with "write" permissions can also trigger them manually via the GitHub web UI or REST API.
 
 #### <a name="basic.yml"></a> Basic checks (`basic.yml`)
