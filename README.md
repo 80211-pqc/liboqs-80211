@@ -143,6 +143,14 @@ lib/liboqs.dll
 ninja run_tests
 ```
 
+80211-PQC에서 사용하는 ML-KEM-512, ML-KEM-768과 matacc만 시험하려면 저장소 최상위에서 다음 명령어를 실행합니다.
+CI도 같은 스크립트를 사용합니다.
+
+```bash
+scripts/test-80211.sh          # 이 컴퓨터에서 시험
+scripts/test-80211.sh arm64    # AArch64로 빌드해 QEMU에서 시험
+```
+
 
 ### 4. API 문서 생성
 

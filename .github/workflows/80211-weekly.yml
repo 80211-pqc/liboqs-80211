@@ -1,0 +1,48 @@
+name: Weekly 802.11 tests
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "5 0 * * 0"
+  workflow_dispatch:
+
+jobs:
+
+  constant-time:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake ninja-build valgrind python3-yaml python3-requests python3-pytest
+      - name: Run constant-time tests
+        run: PATH=/usr/bin:$PATH scripts/test-80211.sh ct
+
+  benchmark:
+    name: benchmark (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake ninja-build libssl-dev valgrind
+      - name: Measure speed and memory
+        run: |
+          set -o pipefail
+          {
+            echo '```'
+            scripts/test-80211.sh bench
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

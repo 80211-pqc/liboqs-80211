@@ -209,7 +209,7 @@ Binary Size:
 PR을 생성하기 전에 아래 항목을 확인해 주세요.
 
 - [ ] 프로젝트가 정상적으로 빌드됨
-- [ ] `ninja run_tests`가 통과함
+- [ ] `scripts/test-80211.sh`가 통과함 (다른 알고리즘이나 공통 코드를 바꿨다면 `ninja run_tests`도)
 - [ ] 연산 결과가 정상적으로 일치함
 - [ ] 기존 기능에 regression이 없음
 - [ ] 모든 커밋에 `Signed-off-by`가 포함됨
