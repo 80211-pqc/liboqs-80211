@@ -33,7 +33,7 @@
 
 /* Identifying the CPU is expensive so we cache the results in cpu_ext_data */
 #if defined(OQS_DIST_BUILD)
-static unsigned int cpu_ext_data[OQS_CPU_EXT_COUNT] = {0};
+static unsigned int cpu_ext_data[OQS_CPU_EXT_COUNT] = { 0 };
 #if defined(OQS_USE_PTHREADS)
 static pthread_once_t once_control = PTHREAD_ONCE_INIT;
 #endif
@@ -312,7 +312,15 @@ void *OQS_MEM_aligned_alloc(size_t alignment, size_t size) {
 	if (!size) {
 		return NULL;
 	}
+	// Check alignment (power of 2, and >= sizeof(void*)) and size (multiple of alignment)
+	if (alignment & (alignment - 1) || size & (alignment - 1) || alignment < sizeof(void *)) {
+		errno = EINVAL;
+		return NULL;
+	}
 	const size_t offset = alignment - 1 + sizeof(uint8_t);
+	if (offset > SIZE_MAX - size) {
+		return NULL;
+	}
 	uint8_t *buffer = OSSL_FUNC(CRYPTO_malloc)(size + offset, OPENSSL_FILE, OPENSSL_LINE);
 	if (!buffer) {
 		return NULL;
@@ -367,6 +375,9 @@ void *OQS_MEM_aligned_alloc(size_t alignment, size_t size) {
 	//            |
 	//       diff = ptr - buffer
 	const size_t offset = alignment - 1 + sizeof(uint8_t);
+	if (offset > SIZE_MAX - size) {
+		return NULL;
+	}
 	uint8_t *buffer = malloc(size + offset); // IGNORE memory-check
 	if (!buffer) {
 		return NULL;
@@ -446,6 +457,9 @@ OQS_API char *OQS_MEM_strdup(const char *str) {
 		memcpy(dup, str, len);
 	}
 	return dup;
+#elif defined(_MSC_VER)
+	// strdup is deprecated in MSVC CRT, gives error C4996 with /sdl enabled.
+	return _strdup(str);
 #else
 	return strdup(str); // IGNORE memory-check
 #endif

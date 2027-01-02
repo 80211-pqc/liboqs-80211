@@ -46,12 +46,12 @@ liboqs-80211은 80211-PQC 프로젝트에서 사용하는 암호 연산들을 �
 - etc..
 최적화 구현은 기존 참조 구현과 동일한 암호학적 결과를 생성해야 합니다.
 
-## 기반 (Upstream)
+## 기반 Upstream
 - **원본 프로젝트:** Open Quantum Safe-liboqs — <https://github.com/open-quantum-safe/liboqs>
 - **원본 라이선스:** MIT 2.0 License( [liboqs](https://github.com/open-quantum-safe/liboqs)는 해당 라이선스를 유지하지만 사용되는 일부 암호의 라이선스는 다를 수 있으니 해당 페이지를 통해 확인하세요.)
 
 
-## 빌드 & 설치
+## 빌드와 설치
 ### 1. 의존성 설치
 
 Ubuntu에서는 다음 명령어를 실행합니다.
@@ -232,14 +232,14 @@ liboqs는 다양한 플랫폼을 대상으로 Cross Compilation을 지원합니�
 
 ## 보안
 보안 취약점은 공개 이슈로 등록하지 마세요.
-취약점 제보 절차와 정책은 [`SECURITY.md`](./SECURITY.md)를 참조하세요.
+취약점 제보 절차와 정책은 [`SECURITY.md`](https://github.com/80211-pqc/liboqs-80211/security/policy)를 참조하세요.
 
 - 제보 메일 : `wwsddrf15102@gmail.com`
 
 ## 기여
 
 기여를 환영합니다. 
-기여 범위 구분, 워크플로우, 커밋 규칙은 [`CONTRIBUTING.md`](./CONTRIBUTING.md)를 참조하세요.
+기여 범위 구분, 워크플로우, 커밋 규칙은 [`CONTRIBUTING.md`](https://github.com/80211-pqc/liboqs-80211/blob/main/CONTRIBUTING.md)를 참조하세요.
 
 - 방식: **Fork & Pull Request**
 - 모든 커밋에 **`Signed-off-by`** 서명 필요 (DCO)

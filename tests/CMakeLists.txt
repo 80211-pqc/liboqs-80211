@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: MIT
 
-option(OQS_ENABLE_TEST_CONSTANT_TIME "Build test suite with support for Valgrind-based detection of non-constant time behaviour." OFF)
-
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
    CMAKE_C_COMPILER_ID MATCHES "Clang")
     add_compile_options(-Wbad-function-cast)
@@ -31,7 +29,7 @@ endif()
 
 # List oqs-internal after oqs so that oqs has linking precedence.
 if(${OQS_USE_OPENSSL})
-    find_package(OpenSSL 1.1.1 REQUIRED)
+    find_package(OpenSSL 3.0 REQUIRED)
     set(TEST_DEPS oqs oqs-internal ${LIBM} OpenSSL::Crypto)
 else()
     set(TEST_DEPS oqs oqs-internal ${LIBM})
@@ -105,16 +103,21 @@ endif()
 add_executable(speed_kem speed_kem.c)
 target_link_libraries(speed_kem PRIVATE ${TEST_DEPS})
 
-add_executable(speed_kyber768_impls speed_kyber768_impls.c)
-target_link_libraries(speed_kyber768_impls PRIVATE ${TEST_DEPS})
+set(KEM_TESTS example_kem kat_kem test_kem test_kem_mem speed_kem vectors_kem)
 
-set(KEM_TESTS example_kem kat_kem test_kem test_kem_mem speed_kem speed_kyber768_impls vectors_kem)
+# Compares the reference and matacc implementations, so it needs both
+if(OQS_ENABLE_KEM_kyber_768_matacc)
+    add_executable(speed_kyber768_impls speed_kyber768_impls.c)
+    target_link_libraries(speed_kyber768_impls PRIVATE ${TEST_DEPS})
+    list(APPEND KEM_TESTS speed_kyber768_impls)
+endif()
+
 
 # SIG API tests
 add_executable(example_sig example_sig.c)
 target_link_libraries(example_sig PRIVATE ${TEST_DEPS})
 
-if(OQS_BUILD_FUZZ_TESTS AND '${CMAKE_C_COMPILER_ID}' STREQUAL 'Clang')
+if(OQS_BUILD_FUZZ_TESTS AND CMAKE_C_COMPILER_ID MATCHES "Clang")
     add_executable(fuzz_test_sig fuzz_test_sig.c)
     target_link_libraries(fuzz_test_sig PRIVATE ${TEST_DEPS})
     set_target_properties(fuzz_test_sig PROPERTIES
@@ -124,6 +127,18 @@ if(OQS_BUILD_FUZZ_TESTS AND '${CMAKE_C_COMPILER_ID}' STREQUAL 'Clang')
     add_executable(fuzz_test_kem fuzz_test_kem.c)
     target_link_libraries(fuzz_test_kem PRIVATE ${TEST_DEPS})
     set_target_properties(fuzz_test_kem PROPERTIES
+        COMPILE_FLAGS "${FUZZING_COMPILE_FLAGS}"
+        LINK_FLAGS "${FUZZING_LINK_FLAGS}"
+    )
+    add_executable(fuzz_test_sig_stfl_xmss fuzz_test_sig_stfl_xmss.c)
+    target_link_libraries(fuzz_test_sig_stfl_xmss PRIVATE ${TEST_DEPS})
+    set_target_properties(fuzz_test_sig_stfl_xmss PROPERTIES
+        COMPILE_FLAGS "${FUZZING_COMPILE_FLAGS}"
+        LINK_FLAGS "${FUZZING_LINK_FLAGS}"
+    )
+    add_executable(fuzz_test_sig_stfl_lms fuzz_test_sig_stfl_lms.c)
+    target_link_libraries(fuzz_test_sig_stfl_lms PRIVATE ${TEST_DEPS})
+    set_target_properties(fuzz_test_sig_stfl_lms PROPERTIES
         COMPILE_FLAGS "${FUZZING_COMPILE_FLAGS}"
         LINK_FLAGS "${FUZZING_LINK_FLAGS}"
     )
@@ -191,10 +206,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND BUILD_SHARED_LIBS)
     endif()
 endif()
 
+add_executable(test_sig_stfl_lms_regressions test_sig_stfl_lms_regressions.c)
+target_link_libraries(test_sig_stfl_lms_regressions PRIVATE ${TEST_DEPS})
+
 add_executable(speed_sig_stfl speed_sig_stfl.c)
 target_link_libraries(speed_sig_stfl PRIVATE ${TEST_DEPS})
 
-set(SIG_STFL_TESTS kat_sig_stfl test_sig_stfl speed_sig_stfl)
+set(SIG_STFL_TESTS kat_sig_stfl test_sig_stfl test_sig_stfl_lms_regressions speed_sig_stfl)
 
 add_executable(dump_alg_info dump_alg_info.c)
 target_link_libraries(dump_alg_info PRIVATE ${TEST_DEPS})
@@ -216,9 +234,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND BUILD_SHARED_LIBS)
 endif()
 
 # Enable Valgrind-based timing side-channel analysis for test_kem and test_sig
-if(OQS_ENABLE_TEST_CONSTANT_TIME AND NOT OQS_DEBUG_BUILD)
-    message(WARNING "OQS_ENABLE_TEST_CONSTANT_TIME is incompatible with CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}.")
-    set(OQS_ENABLE_TEST_CONSTANT_TIME OFF)
+if(OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND AND NOT OQS_DEBUG_BUILD)
+    message(WARNING "OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND is incompatible with CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}.")
+    set(OQS_ENABLE_TEST_CONSTANT_TIME_VALGRIND OFF)
+endif()
+
+# Enable MemSan-based timing side-channel analysis for test_kem and test_sig
+if(OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN AND NOT OQS_DEBUG_BUILD)
+    message(WARNING "OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN is incompatible with CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}.")
+    set(OQS_ENABLE_TEST_CONSTANT_TIME_MEMSAN OFF)
 endif()
 
 # Record compile options -- from target speed_kem - don't set any options only for speed_kem!
@@ -229,7 +253,7 @@ if (CMAKE_GENERATOR MATCHES "Visual Studio")
     # With Visual studio the output of tests go into a folder with the configuration option. Force it to the same folder as if
     # generating with Ninja
     set_target_properties(
-        dump_alg_info ${KEM_TESTS} ${SIG_TESTS}
+        dump_alg_info example_sig_stfl ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS}
         PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_DEBUG          "${CMAKE_BINARY_DIR}/tests"
         RUNTIME_OUTPUT_DIRECTORY_RELEASE        "${CMAKE_BINARY_DIR}/tests"
@@ -243,7 +267,26 @@ endif()
 add_custom_target(
     run_tests
     # skip long KAT tests
-    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --numprocesses=auto --ignore=scripts/copy_from_upstream/repos --ignore=tests/test_kat_all.py
+    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --numprocesses=${OQS_PYTEST_NUMPROCESSES} --ignore=scripts/copy_from_upstream/repos --ignore=tests/test_kat_all.py
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     DEPENDS oqs dump_alg_info ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS} ${UNIX_TESTS}
     USES_TERMINAL)
+
+# One target per test suite. tests/conftest.py is the source of truth for
+# suite definitions; tests/test_suites.py checks this list matches it.
+# Set OQS_TEST_ALGS=ALG[,ALG...] in the environment to limit per-algorithm tests.
+set(OQS_TEST_SUITES basic build correctness extensive vectors leaks distbuild)
+foreach(suite ${OQS_TEST_SUITES})
+    if(suite STREQUAL "basic" OR suite STREQUAL "build")
+        # Source-level and CMake-configure checks: nothing needs to be built first.
+        set(suite_depends "")
+    else()
+        set(suite_depends oqs dump_alg_info ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS} ${UNIX_TESTS})
+    endif()
+    add_custom_target(
+        run_tests_${suite}
+        COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest tests --verbose --numprocesses=${OQS_PYTEST_NUMPROCESSES} --suite ${suite}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        DEPENDS ${suite_depends}
+        USES_TERMINAL)
+endforeach()
